@@ -86,7 +86,7 @@ Ranking 颜色渐变是 Gephi 里「数值列 → 颜色」的连续映射。
 
 - Windows、Gephi 0.11.4。构建使用 JDK 25，字节码目标为 Java 17（Gephi 0.11.4 运行时）。
 - 用真实 Gephi 项目的副本做了回归验证：659 节点、10,330 边、23 个 `Order` 分类；节点 / 边的分区颜色读取、调色板应用、撤销、配色导入导出；节点 `Degree` Ranking（659 节点）和边 `corr` Ranking（10,330 边）的渐变读取、预设、增删色标、HEX 编辑、预览、写回和撤销。
-- 分区颜色界面：`output/real_project_smoke/dialog-applied.png`；Ranking 界面：`output/gradient_ui_smoke/gradient-applied.png`、`gradient-edge-applied.png`（开发时烟测产物，不包含项目数据文件）。
+- 分区颜色界面：[after-okabe-ito.png](docs/screenshots/after-okabe-ito.png)；Ranking 界面：[ranking-gradient.png](docs/screenshots/ranking-gradient.png)、[ranking-gradient-edge.png](docs/screenshots/ranking-gradient-edge.png)（均为真实项目副本的烟测截图）。
 
 ## 从源码构建
 
