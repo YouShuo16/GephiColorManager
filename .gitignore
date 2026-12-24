@@ -1,0 +1,14 @@
+# Build and local development
+/target/
+/output/
+/.tools/
+/_refs/
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
