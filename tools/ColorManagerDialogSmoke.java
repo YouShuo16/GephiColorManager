@@ -22,6 +22,7 @@ import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.JToggleButton;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import org.gephi.graph.api.Graph;
@@ -202,6 +203,8 @@ public final class ColorManagerDialogSmoke {
         final JLabel statusLabel = (JLabel) field(dialog, "statusLabel");
         final JTable table = (JTable) field(dialog, "table");
         final JComboBox<?> columnBox = (JComboBox<?>) field(dialog, "columnBox");
+        final JToggleButton nodeToggle = (JToggleButton) field(dialog, "nodeToggle");
+        final JToggleButton edgeToggle = (JToggleButton) field(dialog, "edgeToggle");
         final JList<?> paletteList = (JList<?>) field(dialog, "paletteList");
         final JTextField hexField = (JTextField) field(dialog, "hexField");
         final JButton applyHexButton = (JButton) field(dialog, "applyHexButton");
@@ -222,6 +225,47 @@ public final class ColorManagerDialogSmoke {
                 throw new RuntimeException(ex);
             }
         });
+
+        // The compact node/edge switch above the heading filters the column list.
+        check(nodeToggle.isSelected() || edgeToggle.isSelected(), "one element toggle should be selected");
+        check(!(nodeToggle.isSelected() && edgeToggle.isSelected()), "only one element type can be selected");
+        check(nodeToggle.isEnabled(), "node toggle should be enabled for the sample project");
+        check(edgeToggle.isEnabled(), "edge toggle should be enabled for the sample project");
+        for (int i = 0; i < columnBox.getItemCount(); i++) {
+            GephiColorSource.Choice item = (GephiColorSource.Choice) columnBox.getItemAt(i);
+            check(item.isEdge() == edgeToggle.isSelected(), "dropdown should contain only the selected element type");
+        }
+        if (edgeToggle.isEnabled()) {
+            onEdt(edgeToggle::doClick);
+            Thread.sleep(500);
+            GephiColorSource.Snapshot edgeView =
+                    (GephiColorSource.Snapshot) field(dialog, "snapshot");
+            check(edgeView.isEdge(), "edge toggle did not load an edge partition");
+            check(summaryLabel.getText().contains("个边"), "edge summary should mention 边");
+            check(table.getRowCount() == edgeView.getEntries().size(), "edge view row count");
+            for (int i = 0; i < columnBox.getItemCount(); i++) {
+                GephiColorSource.Choice item = (GephiColorSource.Choice) columnBox.getItemAt(i);
+                check(item.isEdge(), "edge view dropdown contains a node partition");
+            }
+            System.out.println("edge toggle: column=" + columnBox.getSelectedItem()
+                    + " summary=" + summaryLabel.getText() + " rows=" + table.getRowCount());
+            onEdt(() -> {
+                try {
+                    saveWindow(dialog, new File(outDir, "dialog-edge.png"));
+                } catch (Exception ex) {
+                    throw new RuntimeException(ex);
+                }
+            });
+            onEdt(nodeToggle::doClick);
+            Thread.sleep(500);
+            GephiColorSource.Snapshot nodeAgain =
+                    (GephiColorSource.Snapshot) field(dialog, "snapshot");
+            check(!nodeAgain.isEdge(), "node toggle did not return to node partition");
+            check(summaryLabel.getText().contains("个节点"), "node summary after return");
+            check(treeHasOnlyNodes(columnBox), "node view still contains an edge partition");
+            System.out.println("node toggle back: column=" + columnBox.getSelectedItem()
+                    + " rows=" + table.getRowCount());
+        }
 
         final int okabe = ((DefaultListModel<Palette>) paletteList.getModel()).getSize() > 0
                 ? paletteIndex((JList<Palette>) paletteList, "Okabe") : -1;
@@ -295,5 +339,14 @@ public final class ColorManagerDialogSmoke {
             throw new AssertionError("Uncaught EDT exception", unexpected.get());
         }
         System.out.println("DIALOG SMOKE PASSED");
+    }
+
+    private static boolean treeHasOnlyNodes(JComboBox<?> box) {
+        for (int i = 0; i < box.getItemCount(); i++) {
+            if (((GephiColorSource.Choice) box.getItemAt(i)).isEdge()) {
+                return false;
+            }
+        }
+        return box.getItemCount() > 0;
     }
 }

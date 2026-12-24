@@ -36,6 +36,7 @@ import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.ButtonGroup;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListModel;
 import javax.swing.Icon;
@@ -52,6 +53,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.JToggleButton;
 import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
@@ -115,6 +117,10 @@ public final class ColorManagerDialog extends JDialog {
             });
 
     private JComboBox<GephiColorSource.Choice> columnBox;
+    private JToggleButton nodeToggle;
+    private JToggleButton edgeToggle;
+    private String nodeChoiceKey;
+    private String edgeChoiceKey;
     private JLabel summaryLabel;
     private JLabel openColumnLabel;
     private JTable table;
@@ -236,27 +242,58 @@ public final class ColorManagerDialog extends JDialog {
                 BorderFactory.createLineBorder(BORDER, 1, true),
                 new EmptyBorder(12, 14, 12, 14)));
 
-        JPanel top = new JPanel(new BorderLayout(8, 2));
+        JPanel top = new JPanel();
+        top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
         top.setOpaque(false);
+
+        JPanel targetRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        targetRow.setOpaque(false);
+        targetRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JLabel targetLabel = new JLabel("颜色对象");
+        targetLabel.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        targetLabel.setForeground(MUTED);
+        nodeToggle = new JToggleButton("节点");
+        edgeToggle = new JToggleButton("边");
+        nodeToggle.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 12));
+        edgeToggle.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 12));
+        nodeToggle.setFocusPainted(false);
+        edgeToggle.setFocusPainted(false);
+        nodeToggle.setPreferredSize(new Dimension(62, 27));
+        edgeToggle.setPreferredSize(new Dimension(62, 27));
+        nodeToggle.setToolTipText("只显示已用于节点颜色的分区列");
+        edgeToggle.setToolTipText("只显示已用于边颜色的分区列");
+        ButtonGroup elementGroup = new ButtonGroup();
+        elementGroup.add(nodeToggle);
+        elementGroup.add(edgeToggle);
+        boolean initialEdge = snapshot != null && snapshot.isEdge();
+        nodeToggle.setSelected(!initialEdge);
+        edgeToggle.setSelected(initialEdge);
+        targetRow.add(targetLabel);
+        targetRow.add(nodeToggle);
+        targetRow.add(edgeToggle);
+        top.add(targetRow);
+        top.add(Box.createVerticalStrut(5));
+
+        JPanel headingRow = new JPanel(new BorderLayout(8, 2));
+        headingRow.setOpaque(false);
+        headingRow.setAlignmentX(Component.LEFT_ALIGNMENT);
         JLabel heading = new JLabel("当前分区颜色");
         heading.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
         heading.setForeground(INK);
-        top.add(heading, BorderLayout.WEST);
+        headingRow.add(heading, BorderLayout.WEST);
 
         JPanel columnWrap = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 0));
         columnWrap.setOpaque(false);
         JLabel columnLabel = new JLabel("分类列");
         columnLabel.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
         columnLabel.setForeground(MUTED);
-        columnBox = new JComboBox<GephiColorSource.Choice>(
-                new DefaultComboBoxModel<GephiColorSource.Choice>(
-                        choices.toArray(new GephiColorSource.Choice[0])));
+        columnBox = new JComboBox<GephiColorSource.Choice>();
         columnBox.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
         columnBox.setPreferredSize(new Dimension(180, 29));
         columnBox.setToolTipText("选择要修改颜色的节点或边分类列");
         columnWrap.add(columnLabel);
         columnWrap.add(columnBox);
-        top.add(columnWrap, BorderLayout.EAST);
+        headingRow.add(columnWrap, BorderLayout.EAST);
 
         JPanel summaryRow = new JPanel(new BorderLayout());
         summaryRow.setOpaque(false);
@@ -268,7 +305,9 @@ public final class ColorManagerDialog extends JDialog {
         openColumnLabel.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
         openColumnLabel.setForeground(MUTED);
         summaryRow.add(openColumnLabel, BorderLayout.EAST);
-        top.add(summaryRow, BorderLayout.SOUTH);
+        headingRow.add(summaryRow, BorderLayout.SOUTH);
+        top.add(headingRow);
+        populateColumns(initialEdge, snapshot == null ? null : snapshot.getChoice().getKey());
         card.add(top, BorderLayout.NORTH);
 
         table = new JTable();
@@ -458,6 +497,16 @@ public final class ColorManagerDialog extends JDialog {
     }
 
     private void attachListeners() {
+        nodeToggle.addActionListener(event -> {
+            if (nodeToggle.isSelected()) {
+                switchElementType(false);
+            }
+        });
+        edgeToggle.addActionListener(event -> {
+            if (edgeToggle.isSelected()) {
+                switchElementType(true);
+            }
+        });
         columnBox.addItemListener(event -> {
             if (event.getStateChange() == ItemEvent.SELECTED && !updatingColumns) {
                 loadSelectedColumn();
@@ -501,6 +550,73 @@ public final class ColorManagerDialog extends JDialog {
 
     // ----------------------------------------------------------- Data state --
 
+    private List<GephiColorSource.Choice> choicesFor(boolean edge) {
+        List<GephiColorSource.Choice> result = new ArrayList<GephiColorSource.Choice>();
+        for (GephiColorSource.Choice choice : choices) {
+            if (choice.isEdge() == edge) {
+                result.add(choice);
+            }
+        }
+        return result;
+    }
+
+    private void refreshElementToggleAvailability() {
+        boolean hasNodes = !choicesFor(false).isEmpty();
+        boolean hasEdges = !choicesFor(true).isEmpty();
+        nodeToggle.setEnabled(hasNodes);
+        edgeToggle.setEnabled(hasEdges);
+        nodeToggle.setToolTipText(hasNodes ? "只显示已用于节点颜色的分区列"
+                : "当前没有已用于节点颜色的分区列");
+        edgeToggle.setToolTipText(hasEdges ? "只显示已用于边颜色的分区列"
+                : "当前没有已用于边颜色的分区列");
+    }
+
+    private void populateColumns(boolean edge, String preferredKey) {
+        List<GephiColorSource.Choice> filtered = choicesFor(edge);
+        int selectedIndex = 0;
+        if (preferredKey != null) {
+            for (int i = 0; i < filtered.size(); i++) {
+                if (preferredKey.equals(filtered.get(i).getKey())) {
+                    selectedIndex = i;
+                    break;
+                }
+            }
+        }
+        updatingColumns = true;
+        try {
+            columnBox.setModel(new DefaultComboBoxModel<GephiColorSource.Choice>(
+                    filtered.toArray(new GephiColorSource.Choice[0])));
+            if (!filtered.isEmpty()) {
+                columnBox.setSelectedIndex(selectedIndex);
+            }
+        } finally {
+            updatingColumns = false;
+        }
+        refreshElementToggleAvailability();
+    }
+
+    private void rememberSelectedChoice(GephiColorSource.Choice choice) {
+        if (choice == null) {
+            return;
+        }
+        if (choice.isEdge()) {
+            edgeChoiceKey = choice.getKey();
+        } else {
+            nodeChoiceKey = choice.getKey();
+        }
+    }
+
+    private void switchElementType(boolean edge) {
+        List<GephiColorSource.Choice> filtered = choicesFor(edge);
+        if (filtered.isEmpty()) {
+            return;
+        }
+        GephiColorSource.Choice current = (GephiColorSource.Choice) columnBox.getSelectedItem();
+        rememberSelectedChoice(current);
+        populateColumns(edge, edge ? edgeChoiceKey : nodeChoiceKey);
+        loadSelectedColumn();
+    }
+
     private void installSnapshot(GephiColorSource.Snapshot next) {
         snapshot = next;
         entryModel = new EntryTableModel(next);
@@ -543,6 +659,7 @@ public final class ColorManagerDialog extends JDialog {
         try {
             GephiColorSource.Snapshot loaded = GephiColorSource.snapshot(choice);
             installSnapshot(loaded);
+            rememberSelectedChoice(choice);
             setStatus("已切换到「" + loaded.getColumnTitle() + "」，读取到 "
                     + loaded.getEntries().size() + " 个类别。", MUTED);
         } catch (ColorManagerException | RuntimeException ex) {
@@ -553,26 +670,24 @@ public final class ColorManagerDialog extends JDialog {
     private void reloadFromGephi() {
         try {
             GephiColorSource.Choice current = (GephiColorSource.Choice) columnBox.getSelectedItem();
-            String selectedId = current == null ? null : current.getColumnId();
+            String selectedKey = current == null ? null : current.getKey();
+            boolean wantEdge = current != null && current.isEdge();
             List<GephiColorSource.Choice> fresh = GephiColorSource.candidates();
-            int selectedIndex = 0;
-            for (int i = 0; i < fresh.size(); i++) {
-                if (fresh.get(i).getColumnId().equals(selectedId)) {
-                    selectedIndex = i;
-                    break;
-                }
-            }
             updatingColumns = true;
             try {
                 choices = fresh;
-                columnBox.setModel(new DefaultComboBoxModel<GephiColorSource.Choice>(
-                        fresh.toArray(new GephiColorSource.Choice[0])));
-                columnBox.setSelectedIndex(selectedIndex);
             } finally {
                 updatingColumns = false;
             }
-            GephiColorSource.Snapshot loaded = GephiColorSource.snapshot(fresh.get(selectedIndex));
+            populateColumns(wantEdge, selectedKey);
+            GephiColorSource.Choice selected = (GephiColorSource.Choice) columnBox.getSelectedItem();
+            if (selected == null) {
+                throw new ColorManagerException("当前图没有可用于"
+                        + (wantEdge ? "边" : "节点") + "颜色的分区列。");
+            }
+            GephiColorSource.Snapshot loaded = GephiColorSource.snapshot(selected);
             installSnapshot(loaded);
+            rememberSelectedChoice(selected);
             setStatus("已重新读取「" + loaded.getColumnTitle() + "」的当前颜色；撤销记录已清空。", SUCCESS);
         } catch (ColorManagerException | RuntimeException ex) {
             setStatus(message(ex), ERROR);

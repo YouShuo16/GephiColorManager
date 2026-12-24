@@ -17,7 +17,7 @@
 
 需要 **Gephi 0.11.4**（本插件以它为目标版本开发和测试）。
 
-1. 从本仓库的 Releases 下载 `gephi-color-manager-0.2.0.nbm`。
+1. 从本仓库的 Releases 下载 `gephi-color-manager-0.2.1.nbm`。
 2. 打开 Gephi 的 **工具 → 插件 → 已下载**（Tools → Plugins → Downloaded），添加下载的 NBM，然后按提示安装并重启 Gephi。
 3. 重启后，**工具（Tools）** 菜单中会出现两个入口：
    - **管理节点 / 边分区颜色…**
@@ -29,7 +29,7 @@
 
 1. 在 Gephi 中打开项目，到 **外观 → 节点 / 边 → 分区（Partition）**，选择一列分类并点「应用」。插件读取的是当前外观模型中的分区。
 2. 打开 **工具 → 管理节点 / 边分区颜色…**。
-3. 顶部「分类列」会列出当前可用的节点和边分区；切换后表格显示该分区的类别、节点/边数和当前颜色。
+3. 在「当前分区颜色」上方选择 **节点** 或 **边**，「分类列」下拉框就只列出该类型的分区；切换后表格显示该分区的类别、节点/边数和当前颜色。
 4. 在左侧表格中选一行（按住 `Ctrl` / `Shift` 可多选）：
    - 在「选中颜色」框输入 `#RRGGBB` 或 `RGB`，点「应用」。
    - 或点「调色盘…」使用系统取色器；双击行也能打开取色器。
@@ -85,8 +85,8 @@ Ranking 颜色渐变是 Gephi 里「数值列 → 颜色」的连续映射。
 ## 已验证
 
 - Windows、Gephi 0.11.4。构建使用 JDK 25，字节码目标为 Java 17（Gephi 0.11.4 运行时）。
-- 用真实 Gephi 项目的副本做了回归验证：659 节点、10,330 边、23 个 `Order` 分类；节点 / 边的分区颜色读取、调色板应用、撤销、配色导入导出；节点 `Degree` Ranking（659 节点）和边 `corr` Ranking（10,330 边）的渐变读取、预设、增删色标、HEX 编辑、预览、写回和撤销。
-- 分区颜色界面：[after-okabe-ito.png](docs/screenshots/after-okabe-ito.png)；Ranking 界面：[ranking-gradient.png](docs/screenshots/ranking-gradient.png)、[ranking-gradient-edge.png](docs/screenshots/ranking-gradient-edge.png)（均为真实项目副本的烟测截图）。
+- 用真实 Gephi 项目的副本做了回归验证：659 节点、10,330 边、23 个 `Order` 分类；「节点 / 边」选项切换与下拉过滤、节点 / 边的分区颜色读取、调色板应用、撤销、配色导入导出；节点 `Degree` Ranking（659 节点）和边 `corr` Ranking（10,330 边）的渐变读取、预设、增删色标、HEX 编辑、预览、写回和撤销。
+- 分区颜色界面：[after-okabe-ito.png](docs/screenshots/after-okabe-ito.png)、[节点 / 边选项切换到边后的界面](docs/screenshots/node-edge-toggle.png)；Ranking 界面：[ranking-gradient.png](docs/screenshots/ranking-gradient.png)、[ranking-gradient-edge.png](docs/screenshots/ranking-gradient-edge.png)（均为真实项目副本的烟测截图）。
 
 ## 从源码构建
 
@@ -97,7 +97,7 @@ mvn -DskipTests compile   # 只编译
 mvn -DskipTests package   # 产出 NBM
 ```
 
-产物在 `target/gephi-color-manager-0.2.0.nbm`。如果本地没有依赖，首次构建不要加 `-o`。
+产物在 `target/gephi-color-manager-0.2.1.nbm`。如果本地没有依赖，首次构建不要加 `-o`。
 
 `tools/` 下保留了在真实 Gephi 项目**副本**上运行的烟测程序（不面向普通用户；需要 Gephi 0.11.4 的运行时 classpath 和项目副本）。开发用的 `target/`、`output/`、`_refs/`、`.tools/` 已在 `.gitignore` 中忽略。
 
@@ -108,6 +108,11 @@ MIT License，见 [LICENSE.txt](LICENSE.txt)。
 本项目由 AI 协助开发；在把它用于正式论文出图前，建议先在 Gephi 工程副本上试一次，并确认最终导出的图例与节点 / 边颜色一致。
 
 ### 更新记录
+
+**0.2.1**
+
+- 在「当前分区颜色」上方增加「节点 / 边」选项；分类列下拉框只显示所选类型的分区，并分别记住上次选中的列。
+- 无对应分区时选项自动禁用并给出提示；“重新读取”后仍保留当前类型。
 
 **0.2.0**
 

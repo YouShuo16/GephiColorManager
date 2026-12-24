@@ -11,7 +11,7 @@
 
     <groupId>org.gephi.plugins</groupId>
     <artifactId>gephi-color-manager</artifactId>
-    <version>0.2.0</version>
+    <version>0.2.1</version>
     <packaging>nbm</packaging>
     <name>Gephi Color Manager</name>
     <description>Manage node and edge colours in Gephi: categorical partition palettes and numeric Ranking gradients.</description>
